@@ -3,746 +3,456 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Numbers Slot Machine (Accounts + Balance)</title>
+  <title>Numbers Slot Machine (Cloud Accounts)</title>
   <style>
     :root{
-      --bg:#0b1020; --panel:#111a33; --panel2:rgba(0,0,0,.18);
-      --text:#e9eeff; --muted:#aab3d6; --danger:#ffb4b4;
-      --accent1:#b9c7ff; --accent2:#7f98ff; --gold1:#ffe5b9; --gold2:#ffc46a;
-      --border:rgba(255,255,255,.12);
+      --bg:#0b1020; --panel:#111a33; --panel2:rgba(255,255,255,.06);
+      --text:#e9eeff; --muted:#aab3d6; --border:rgba(255,255,255,.12);
+      --accent:#7f98ff; --good:#7dffb2; --bad:#ffb4b4;
     }
-    *{ box-sizing:border-box; font-family:system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    *{box-sizing:border-box}
     body{
-      margin:0; min-height:100vh; display:grid; place-items:center; color:var(--text);
-      background: radial-gradient(1200px 700px at 50% 20%, #1b2a66 0%, var(--bg) 55%, #070a14 100%);
-    }
-    .app{
-      width:min(900px, 94vw);
-      background: rgba(17,26,51,0.92);
-      border:1px solid var(--border);
-      border-radius:22px;
-      padding:22px;
-      box-shadow:0 18px 60px rgba(0,0,0,.55);
-    }
-    header{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
-    h1{ margin:0; font-size:20px; letter-spacing:.2px; }
-    .meta{ color:var(--muted); font-size:13px; line-height:1.35; text-align:right; }
-    .meta b{ color:var(--text); }
-
-    .grid{
-      margin-top:16px;
-      display:grid;
-      grid-template-columns: 1fr 1fr;
-      gap:14px;
-    }
-    @media (max-width: 820px){ .grid{ grid-template-columns:1fr; } }
-
-    .card{
-      background: rgba(255,255,255,0.06);
-      border:1px solid var(--border);
-      border-radius:18px;
-      padding:16px;
-    }
-    .card h2{
-      margin:0 0 10px;
-      font-size:16px;
-      color:rgba(233,238,255,.92);
-    }
-    label{ display:block; margin-top:10px; color:rgba(233,238,255,.75); font-size:14px; }
-    input{
-      width:100%;
-      padding:10px 12px;
-      margin-top:6px;
-      border-radius:12px;
-      border:1px solid rgba(255,255,255,.16);
-      background: rgba(0,0,0,.25);
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:radial-gradient(900px 500px at 30% -10%, rgba(127,152,255,.28), transparent 60%),
+                 radial-gradient(800px 500px at 90% 20%, rgba(125,255,178,.14), transparent 60%),
+                 var(--bg);
       color:var(--text);
+    }
+    .wrap{max-width:980px; margin:0 auto; padding:24px;}
+    h1{margin:0 0 8px 0; font-size:22px}
+    .sub{color:var(--muted); margin:0 0 20px 0; font-size:14px}
+    .grid{display:grid; grid-template-columns: 1fr 1fr; gap:16px}
+    @media (max-width: 880px){ .grid{grid-template-columns:1fr} }
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      border:1px solid var(--border);
+      border-radius:14px; padding:16px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    }
+    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    label{display:block; font-size:12px; color:var(--muted); margin:10px 0 6px}
+    input, button{
+      border-radius:10px;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px;
+      font-size:14px;
       outline:none;
     }
-    input:focus{ border-color: rgba(185,199,255,.45); box-shadow: 0 0 0 3px rgba(127,152,255,.12); }
-    .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+    input{width:100%}
     button{
-      appearance:none; border:none; cursor:pointer;
-      padding:12px 16px;
-      border-radius:14px;
-      font-weight:800;
-      color:#081024;
-      background: linear-gradient(180deg, var(--accent1), var(--accent2));
-      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
-      transition: transform .08s ease, filter .12s ease;
+      cursor:pointer;
+      background:linear-gradient(180deg, rgba(127,152,255,.35), rgba(127,152,255,.18));
+      border-color:rgba(127,152,255,.45);
     }
-    button:hover{ filter:brightness(1.03); }
-    button:active{ transform:translateY(1px); }
-    button:disabled{ opacity:.55; cursor:not-allowed; }
-    .btn-alt{
-      background: linear-gradient(180deg, var(--gold1), var(--gold2));
-      color:#251600;
+    button.secondary{
+      background:rgba(255,255,255,.06);
+      border-color:var(--border);
     }
-
-    .msg{
-      margin-top:10px;
-      padding:10px 12px;
-      border-radius:12px;
-      border:1px solid rgba(255,255,255,0.10);
-      background: rgba(255,255,255,0.05);
-      color:var(--muted);
-      font-size:14px;
-      min-height: 42px;
-    }
-    .err{ color:var(--danger); }
-
-    /* Machine */
-    .machine{
-      margin-top:10px;
-      padding:16px;
-      background: var(--panel2);
-      border:1px solid rgba(255,255,255,0.10);
-      border-radius:18px;
-    }
-    .topbar{
-      display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
-      margin-bottom:12px;
+    button:disabled{opacity:.55; cursor:not-allowed}
+    .kpi{
+      display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px
     }
     .pill{
-      padding:10px 12px; border-radius:12px;
-      background: rgba(255,255,255,0.06);
-      border:1px solid rgba(255,255,255,0.10);
-      font-size:14px; color:var(--muted);
+      background:rgba(255,255,255,.06);
+      border:1px solid var(--border);
+      border-radius:12px; padding:10px 12px;
     }
-    .pill b{ color:var(--text); }
-
-    .reels{
-      display:flex; justify-content:center; align-items:center; gap:16px;
-      padding:16px 0 8px;
-      position:relative;
-    }
-    .reel{
-      width: 140px; height: 180px;
-      border-radius: 18px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(0,0,0,0.15));
-      border: 1px solid rgba(255,255,255,0.14);
-      display:grid; place-items:center;
-      overflow:hidden;
+    .pill .t{color:var(--muted); font-size:12px}
+    .pill .v{font-size:18px; margin-top:4px}
+    .slots{
+      display:flex; gap:12px; margin-top:12px; align-items:center; flex-wrap:wrap
     }
     .digit{
-      font-size: 86px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      text-shadow: 0 10px 25px rgba(0,0,0,0.50);
-      transform: translateY(0);
-      transition: transform 0.12s linear;
-      user-select:none;
+      width:68px; height:68px; display:grid; place-items:center;
+      background:rgba(0,0,0,.25);
+      border:1px solid var(--border);
+      border-radius:14px;
+      font-size:28px; font-weight:700;
     }
-    .divider{ font-size:34px; color: rgba(233,238,255,0.70); user-select:none; }
-
-    .spinning .digit{
-      filter: blur(1.2px);
-      transform: translateY(var(--jitter, 0px));
-    }
-
-    /* Win glow */
-    .winGlow .reel{
-      border-color: rgba(255,255,255,0.34);
-      box-shadow: 0 0 0 2px rgba(185,199,255,0.15) inset, 0 0 40px rgba(127,152,255,0.25);
-      animation: glow 0.9s ease-in-out infinite;
-    }
-    @keyframes glow{
-      0%,100%{ filter:brightness(1.00); transform: translateY(0); }
-      50%{ filter:brightness(1.12); transform: translateY(-1px); }
-    }
-
-    .hint{ color: rgba(233,238,255,.60); font-size:12px; line-height:1.35; margin-top:8px; }
-    .small{ font-size:12px; color: rgba(233,238,255,.55); }
-    .hidden{ display:none !important; }
-    a{ color: var(--accent1); text-decoration:none; }
-    code{ color: rgba(233,238,255,.85); }
+    .msg{margin-top:12px; font-size:14px}
+    .ok{color:var(--good)}
+    .err{color:var(--bad)}
+    .tiny{font-size:12px; color:var(--muted); margin-top:8px}
+    .topline{display:flex; justify-content:space-between; gap:10px; align-items:flex-start; flex-wrap:wrap}
+    .apiBox{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .apiBox input{width:360px; max-width:100%}
+    code{background:rgba(0,0,0,.25); border:1px solid var(--border); padding:2px 6px; border-radius:8px}
   </style>
 </head>
 <body>
-  <div class="app" id="app">
-    <header>
-      <h1>Numbers Slot Machine</h1>
-      <div class="meta">
-        Winning combo: <b>6 7</b><br/>
-        Starting credits: <b>200</b><br/>
-        Higher bet → higher payout
-      </div>
-    </header>
-
-    <div class="grid">
-      <!-- AUTH -->
-      <div class="card" id="authCard">
-        <h2>Account</h2>
-
-        <div id="authTabs" class="row">
-          <button type="button" id="showLoginBtn">Login</button>
-          <button type="button" class="btn-alt" id="showRegisterBtn">Register</button>
-        </div>
-
-        <!-- Login -->
-        <div id="loginPane">
-          <label>Username</label>
-          <input id="loginUser" autocomplete="username" />
-          <label>Password</label>
-          <input id="loginPass" type="password" autocomplete="current-password" />
-          <div class="row">
-            <button type="button" id="loginBtn">Sign In</button>
-          </div>
-          <div class="msg" id="loginMsg">Use your username and password to sign in.</div>
-        </div>
-
-        <!-- Register -->
-        <div id="registerPane" class="hidden">
-          <label>Username</label>
-          <input id="regUser" autocomplete="username" />
-          <label>Password</label>
-          <input id="regPass" type="password" autocomplete="new-password" />
-          <div class="row">
-            <button type="button" class="btn-alt" id="registerBtn">Create Account</button>
-          </div>
-          <div class="msg" id="registerMsg">
-            Username: 3–20 chars (letters/numbers/underscore). Password: 6+ chars.
-          </div>
-          <div class="hint">
-            Note: This “database” is stored in your browser (IndexedDB). It is suitable for demos, not for real money or public production use.
-          </div>
-        </div>
+  <div class="wrap">
+    <div class="topline">
+      <div>
+        <h1>Numbers Slot Machine</h1>
+        <p class="sub">Username + password accounts, cloud balance, daily credits, and multi-target wins (67 / 69 / 41).</p>
       </div>
 
-      <!-- GAME -->
-      <div class="card" id="gameCard">
-        <h2>Game</h2>
-
-        <div class="machine" id="machine">
-          <div class="topbar">
-            <div class="pill">User: <b id="who">—</b></div>
-            <div class="pill">Balance: <b id="balance">—</b></div>
-            <button type="button" class="btn-alt" id="logoutBtn" disabled>Logout</button>
-          </div>
-
-          <div class="reels" id="reels">
-            <div class="reel"><div class="digit" id="digitA">0</div></div>
-            <div class="divider">:</div>
-            <div class="reel"><div class="digit" id="digitB">0</div></div>
-          </div>
-
-          <div class="row" style="justify-content:space-between; align-items:flex-end;">
-            <div style="flex:1; min-width:240px;">
-              <label>Bet amount</label>
-              <input id="bet" type="number" min="1" step="1" value="5" />
-              <div class="small" id="payoutHint">If you win, payout will be <code>bet × 10</code>.</div>
-            </div>
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-              <button type="button" id="spinBtn" disabled>Spin</button>
-            </div>
-          </div>
-
-          <div class="msg" id="gameMsg">Login to play. Target is <b>6 7</b>.</div>
-        </div>
+      <div class="apiBox card" style="padding:12px; border-radius:12px">
+        <div style="min-width:160px; font-size:12px; color:var(--muted)">API Base URL</div>
+        <input id="apiBase" placeholder="https://your-api-domain.com" />
+        <button class="secondary" id="saveApi">Save</button>
+        <div class="tiny">This must match your Flask server URL (the one running gunicorn).</div>
       </div>
     </div>
 
-    <div class="hint" style="margin-top:12px;">
-      Security note: Passwords are hashed using PBKDF2 in your browser. This is still not a secure production authentication system.
-      For real hosting, you would move accounts/balances to a server database and add HTTPS, rate limiting, and CSRF protection.
+    <div class="grid">
+      <!-- Auth -->
+      <div class="card">
+        <h2 style="margin:0 0 8px 0; font-size:16px">Account</h2>
+        <div class="tiny">Uses server sessions (cookies). Your Flask server must allow credentials and your site origin.</div>
+
+        <div id="authForms">
+          <div class="row" style="gap:8px; margin-top:10px">
+            <button id="showLogin">Login</button>
+            <button id="showRegister" class="secondary">Register</button>
+            <button id="logoutBtn" class="secondary" style="margin-left:auto" disabled>Logout</button>
+          </div>
+
+          <div id="loginPanel" style="margin-top:14px">
+            <label>Username</label>
+            <input id="loginUser" autocomplete="username" />
+            <label>Password</label>
+            <input id="loginPass" type="password" autocomplete="current-password" />
+            <div class="row" style="margin-top:12px">
+              <button id="loginBtn">Login</button>
+              <button id="refreshMeBtn" class="secondary">Refresh</button>
+            </div>
+          </div>
+
+          <div id="registerPanel" style="margin-top:14px; display:none">
+            <label>Username (3–20, letters/numbers/_)</label>
+            <input id="regUser" autocomplete="username" />
+            <label>Password (min 6)</label>
+            <input id="regPass" type="password" autocomplete="new-password" />
+            <div class="row" style="margin-top:12px">
+              <button id="registerBtn">Create Account</button>
+            </div>
+          </div>
+
+          <div id="authMsg" class="msg"></div>
+        </div>
+
+        <div class="kpi">
+          <div class="pill">
+            <div class="t">Logged in as</div>
+            <div class="v" id="meUser">—</div>
+          </div>
+          <div class="pill">
+            <div class="t">Balance</div>
+            <div class="v" id="meBal">—</div>
+          </div>
+          <div class="pill">
+            <div class="t">Daily credits</div>
+            <div class="v" id="dailyAmt">—</div>
+          </div>
+          <div class="pill">
+            <div class="t">Daily ready in</div>
+            <div class="v" id="dailyIn">—</div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button id="claimBtn" disabled>Claim Daily +100</button>
+          <div class="tiny" id="claimHint"></div>
+        </div>
+      </div>
+
+      <!-- Slot -->
+      <div class="card">
+        <h2 style="margin:0 0 8px 0; font-size:16px">Spin</h2>
+        <div class="tiny">
+          Winning pairs: <code>67</code>, <code>69</code>, <code>41</code> • Multiplier: <code>10×</code>
+        </div>
+
+        <label>Bet amount</label>
+        <input id="bet" type="number" min="1" step="1" value="1" />
+
+        <div class="row" style="margin-top:12px">
+          <button id="spinBtn" disabled>Spin</button>
+          <button id="maxBtn" class="secondary" disabled>Bet Max</button>
+        </div>
+
+        <div class="slots">
+          <div class="digit" id="d1">—</div>
+          <div class="digit" id="d2">—</div>
+          <div style="flex:1"></div>
+          <div class="pill" style="min-width:220px">
+            <div class="t">Last result</div>
+            <div class="v" id="lastResult">—</div>
+          </div>
+        </div>
+
+        <div id="spinMsg" class="msg"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2 style="margin:0 0 8px 0; font-size:16px">Important setup notes</h2>
+      <ul style="margin:0; padding-left:18px; color:var(--muted); font-size:13px; line-height:1.5">
+        <li>Do not open this HTML as <code>file://</code>. Host it (Netlify/Vercel/Firebase Hosting, or any static host), so it has a real origin.</li>
+        <li>Your Flask server must be HTTPS for cross-site cookies, with <code>SESSION_COOKIE_SECURE=True</code> and <code>SameSite=None</code> (your server code already does this).</li>
+        <li>Set <code>ALLOWED_ORIGINS</code> on the server to your hosted HTML domain (comma-separated), and set the API Base URL above to your server URL.</li>
+      </ul>
     </div>
   </div>
 
-  <script>
-    // -----------------------------
-    // Game rules
-    // -----------------------------
-    const WIN_A = 6;
-    const WIN_B = 7;
-    const START_BALANCE = 200;
+<script>
+  // -----------------------------
+  // Config + helpers
+  // -----------------------------
+  const $ = (id) => document.getElementById(id);
 
-    // Higher bet => higher payout (multiplier)
-    const WIN_MULTIPLIER = 10;
+  function getApiBase(){
+    return (localStorage.getItem("API_BASE") || "").trim();
+  }
+  function setApiBase(v){
+    localStorage.setItem("API_BASE", (v || "").trim());
+  }
+  function apiUrl(path){
+    const base = getApiBase().replace(/\/+$/,'');
+    return base + path;
+  }
 
-    // Animation tuning
-    const SPIN_MS = 1000;
-    const TICK_MS = 55;
-    const WIN_GLOW_MS = 1400;
-
-    // -----------------------------
-    // UI elements
-    // -----------------------------
-    const app = document.getElementById("app");
-
-    const authCard = document.getElementById("authCard");
-    const showLoginBtn = document.getElementById("showLoginBtn");
-    const showRegisterBtn = document.getElementById("showRegisterBtn");
-    const loginPane = document.getElementById("loginPane");
-    const registerPane = document.getElementById("registerPane");
-
-    const loginUser = document.getElementById("loginUser");
-    const loginPass = document.getElementById("loginPass");
-    const loginBtn = document.getElementById("loginBtn");
-    const loginMsg = document.getElementById("loginMsg");
-
-    const regUser = document.getElementById("regUser");
-    const regPass = document.getElementById("regPass");
-    const registerBtn = document.getElementById("registerBtn");
-    const registerMsg = document.getElementById("registerMsg");
-
-    const who = document.getElementById("who");
-    const balanceEl = document.getElementById("balance");
-    const logoutBtn = document.getElementById("logoutBtn");
-
-    const machine = document.getElementById("machine");
-    const reels = document.getElementById("reels");
-    const digitA = document.getElementById("digitA");
-    const digitB = document.getElementById("digitB");
-    const betInput = document.getElementById("bet");
-    const payoutHint = document.getElementById("payoutHint");
-    const spinBtn = document.getElementById("spinBtn");
-    const gameMsg = document.getElementById("gameMsg");
-
-    // -----------------------------
-    // IndexedDB "database"
-    // -----------------------------
-    const DB_NAME = "slot_machine_db";
-    const DB_VERSION = 1;
-    const STORE_USERS = "users";
-
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains(STORE_USERS)) {
-            const store = db.createObjectStore(STORE_USERS, { keyPath: "username" });
-            store.createIndex("username", "username", { unique: true });
-          }
-        };
-
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
+  async function apiFetch(path, options = {}){
+    const url = apiUrl(path);
+    if(!getApiBase()){
+      throw new Error("Set API Base URL first.");
     }
-
-    async function dbGetUser(username) {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_USERS, "readonly");
-        const store = tx.objectStore(STORE_USERS);
-        const req = store.get(username);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-        tx.oncomplete = () => db.close();
-      });
+    const opts = {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include", // IMPORTANT for Flask session cookie
+      ...options
+    };
+    const res = await fetch(url, opts);
+    let json = null;
+    try { json = await res.json(); } catch(e) {}
+    if(!res.ok){
+      const msg = (json && json.error) ? json.error : (`HTTP ${res.status}`);
+      const err = new Error(msg);
+      err.status = res.status;
+      err.body = json;
+      throw err;
     }
+    return json;
+  }
 
-    async function dbPutUser(userObj) {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_USERS, "readwrite");
-        const store = tx.objectStore(STORE_USERS);
-        const req = store.put(userObj);
-        req.onsuccess = () => resolve(true);
-        req.onerror = () => reject(req.error);
-        tx.oncomplete = () => db.close();
-      });
-    }
+  function fmtSeconds(sec){
+    sec = Math.max(0, Number(sec||0));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if(h > 0) return `${h}h ${m}m ${s}s`;
+    if(m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+  }
 
-    // -----------------------------
-    // Password hashing (PBKDF2)
-    // -----------------------------
-    function bytesToB64(bytes) {
-      let s = "";
-      for (const b of bytes) s += String.fromCharCode(b);
-      return btoa(s);
-    }
-    function b64ToBytes(b64) {
-      const bin = atob(b64);
-      const out = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-      return out;
-    }
-    function randomSalt(len = 16) {
-      const s = new Uint8Array(len);
-      crypto.getRandomValues(s);
-      return s;
-    }
+  function setMsg(el, text, ok){
+    el.textContent = text || "";
+    el.className = "msg " + (text ? (ok ? "ok" : "err") : "");
+  }
 
-    async function pbkdf2Hash(password, saltBytes, iterations = 120000) {
-      const enc = new TextEncoder();
-      const keyMaterial = await crypto.subtle.importKey(
-        "raw",
-        enc.encode(password),
-        { name: "PBKDF2" },
-        false,
-        ["deriveBits"]
-      );
-      const bits = await crypto.subtle.deriveBits(
-        {
-          name: "PBKDF2",
-          hash: "SHA-256",
-          salt: saltBytes,
-          iterations
-        },
-        keyMaterial,
-        256
-      );
-      return new Uint8Array(bits); // 32 bytes
-    }
+  // -----------------------------
+  // State
+  // -----------------------------
+  let me = null;
+  let countdownTimer = null;
 
-    async function makePasswordRecord(password) {
-      const salt = randomSalt(16);
-      const hash = await pbkdf2Hash(password, salt);
-      return { saltB64: bytesToB64(salt), hashB64: bytesToB64(hash) };
-    }
+  function setLoggedInUI(isIn){
+    $("logoutBtn").disabled = !isIn;
+    $("spinBtn").disabled = !isIn;
+    $("maxBtn").disabled = !isIn;
+    $("claimBtn").disabled = !isIn;
+  }
 
-    async function verifyPassword(password, saltB64, hashB64) {
-      const salt = b64ToBytes(saltB64);
-      const expected = b64ToBytes(hashB64);
-      const actual = await pbkdf2Hash(password, salt);
-      if (actual.length !== expected.length) return false;
-      // constant-time compare (best-effort in JS)
-      let diff = 0;
-      for (let i = 0; i < actual.length; i++) diff |= (actual[i] ^ expected[i]);
-      return diff === 0;
-    }
+  function stopCountdown(){
+    if(countdownTimer) clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
 
-    // -----------------------------
-    // Validation
-    // -----------------------------
-    function validUsername(u) {
-      if (!u) return false;
-      u = u.trim();
-      if (u.length < 3 || u.length > 20) return false;
-      for (const ch of u) {
-        const ok = (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z") || (ch >= "0" && ch <= "9") || ch === "_";
-        if (!ok) return false;
-      }
-      return true;
-    }
-    function validPassword(p) {
-      return (p && p.length >= 6);
-    }
-
-    // -----------------------------
-    // Session
-    // -----------------------------
-    const SESSION_KEY = "slot_current_user";
-
-    function setSession(username) {
-      sessionStorage.setItem(SESSION_KEY, username);
-    }
-    function clearSession() {
-      sessionStorage.removeItem(SESSION_KEY);
-    }
-    function getSession() {
-      return sessionStorage.getItem(SESSION_KEY);
-    }
-
-    // -----------------------------
-    // UI helpers
-    // -----------------------------
-    function setDigits(a, b) {
-      digitA.textContent = a;
-      digitB.textContent = b;
-    }
-    function jitter() {
-      const j = (Math.random() * 18 - 9).toFixed(1) + "px";
-      reels.style.setProperty("--jitter", j);
-    }
-    function randDigit() { return Math.floor(Math.random() * 10); }
-
-    function setAuthMessage(el, text, isError=false) {
-      el.classList.toggle("err", isError);
-      el.textContent = text;
-    }
-    function setGameMessage(html, isError=false) {
-      gameMsg.classList.toggle("err", isError);
-      gameMsg.innerHTML = html;
-    }
-
-    function setLoggedOutUI() {
-      who.textContent = "—";
-      balanceEl.textContent = "—";
-      spinBtn.disabled = true;
-      logoutBtn.disabled = true;
-      machine.classList.remove("winGlow");
-      setGameMessage('Login to play. Target is <b>6 7</b>.');
-    }
-
-    function setLoggedInUI(username, balance) {
-      who.textContent = username;
-      balanceEl.textContent = String(balance);
-      logoutBtn.disabled = false;
-      spinBtn.disabled = false;
-      machine.classList.remove("winGlow");
-      setGameMessage(`Ready. Target is <b>${WIN_A} ${WIN_B}</b>.`);
-      syncBetBounds(balance);
-    }
-
-    function syncBetBounds(balance) {
-      const b = Math.max(0, Number(balance) || 0);
-      betInput.min = "1";
-      betInput.max = String(Math.max(1, b));
-      const current = Number(betInput.value || 1);
-      if (!Number.isFinite(current) || current < 1) betInput.value = "1";
-      if (current > b) betInput.value = String(Math.max(1, b));
-      payoutHint.innerHTML = `If you win, payout will be <code>bet × ${WIN_MULTIPLIER}</code>.`;
-    }
-
-    // -----------------------------
-    // Auth pane toggles
-    // -----------------------------
-    function showLogin() {
-      loginPane.classList.remove("hidden");
-      registerPane.classList.add("hidden");
-      setAuthMessage(loginMsg, "Use your username and password to sign in.", false);
-    }
-    function showRegister() {
-      registerPane.classList.remove("hidden");
-      loginPane.classList.add("hidden");
-      setAuthMessage(registerMsg, "Username: 3–20 chars (letters/numbers/underscore). Password: 6+ chars.", false);
-    }
-
-    showLoginBtn.addEventListener("click", showLogin);
-    showRegisterBtn.addEventListener("click", showRegister);
-
-    // -----------------------------
-    // Register
-    // -----------------------------
-    registerBtn.addEventListener("click", async () => {
-      try {
-        const username = (regUser.value || "").trim();
-        const password = regPass.value || "";
-
-        if (!validUsername(username)) {
-          setAuthMessage(registerMsg, "Invalid username. Use 3–20 chars: letters, numbers, underscore.", true);
-          return;
-        }
-        if (!validPassword(password)) {
-          setAuthMessage(registerMsg, "Password must be at least 6 characters.", true);
-          return;
-        }
-
-        const existing = await dbGetUser(username);
-        if (existing) {
-          setAuthMessage(registerMsg, "That username is already taken.", true);
-          return;
-        }
-
-        const rec = await makePasswordRecord(password);
-        const userObj = {
-          username,
-          saltB64: rec.saltB64,
-          hashB64: rec.hashB64,
-          balance: START_BALANCE,
-          createdAt: new Date().toISOString()
-        };
-
-        await dbPutUser(userObj);
-        setAuthMessage(registerMsg, "Account created. You can log in now.", false);
-        regPass.value = "";
-        showLogin();
-        loginUser.value = username;
-        loginPass.focus();
-      } catch (e) {
-        setAuthMessage(registerMsg, "Registration failed (browser storage error).", true);
-      }
-    });
-
-    // -----------------------------
-    // Login
-    // -----------------------------
-    loginBtn.addEventListener("click", async () => {
-      try {
-        const username = (loginUser.value || "").trim();
-        const password = loginPass.value || "";
-
-        if (!username || !password) {
-          setAuthMessage(loginMsg, "Enter username and password.", true);
-          return;
-        }
-
-        const user = await dbGetUser(username);
-        if (!user) {
-          setAuthMessage(loginMsg, "Invalid username or password.", true);
-          return;
-        }
-
-        const ok = await verifyPassword(password, user.saltB64, user.hashB64);
-        if (!ok) {
-          setAuthMessage(loginMsg, "Invalid username or password.", true);
-          return;
-        }
-
-        setSession(username);
-        loginPass.value = "";
-        setAuthMessage(loginMsg, "Signed in.", false);
-        setLoggedInUI(username, user.balance);
-      } catch (e) {
-        setAuthMessage(loginMsg, "Login failed (browser storage error).", true);
-      }
-    });
-
-    // Allow Enter in auth fields
-    [loginUser, loginPass].forEach(el => el.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") loginBtn.click();
-    }));
-    [regUser, regPass].forEach(el => el.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") registerBtn.click();
-    }));
-
-    // -----------------------------
-    // Logout
-    // -----------------------------
-    logoutBtn.addEventListener("click", () => {
-      clearSession();
-      setLoggedOutUI();
-      setAuthMessage(loginMsg, "Use your username and password to sign in.", false);
-      showLogin();
-    });
-
-    // -----------------------------
-    // Betting input behavior
-    // -----------------------------
-    betInput.addEventListener("input", async () => {
-      const username = getSession();
-      if (!username) return;
-      const user = await dbGetUser(username);
-      if (!user) return;
-      syncBetBounds(user.balance);
-    });
-
-    // -----------------------------
-    // Spin logic
-    // -----------------------------
-    let spinning = false;
-
-    async function spinAnimation() {
-      reels.classList.add("spinning");
-      const start = performance.now();
-      while (performance.now() - start < SPIN_MS) {
-        setDigits(randDigit(), randDigit());
-        jitter();
-        await new Promise(r => setTimeout(r, TICK_MS));
-      }
-      reels.classList.remove("spinning");
-    }
-
-    async function doSpin() {
-      if (spinning) return;
-
-      const username = getSession();
-      if (!username) {
-        setGameMessage("Login to play.", true);
-        return;
-      }
-
-      const user = await dbGetUser(username);
-      if (!user) {
-        clearSession();
-        setLoggedOutUI();
-        setGameMessage("Session ended. Please log in again.", true);
-        return;
-      }
-
-      let balance = Number(user.balance) || 0;
-      let bet = Number(betInput.value);
-
-      if (!Number.isFinite(bet) || bet < 1) bet = 1;
-      bet = Math.floor(bet);
-
-      if (bet > balance) {
-        setGameMessage("Bet cannot exceed your balance.", true);
-        syncBetBounds(balance);
-        return;
-      }
-
-      // Deduct bet immediately (server-style accounting, but local)
-      balance -= bet;
-      user.balance = balance;
-      await dbPutUser(user);
-
-      // UI lock + animation
-      spinning = true;
-      spinBtn.disabled = true;
-      logoutBtn.disabled = true;
-      machine.classList.remove("winGlow");
-      setGameMessage("Spinning...");
-      balanceEl.textContent = String(balance);
-      syncBetBounds(balance);
-
-      await spinAnimation();
-
-      // Final result (random)
-      const a = randDigit();
-      const b = randDigit();
-      setDigits(a, b);
-
-      const win = (a === WIN_A && b === WIN_B);
-      if (win) {
-        const winnings = bet * WIN_MULTIPLIER;
-        balance += winnings;
-        user.balance = balance;
-        await dbPutUser(user);
-
-        machine.classList.add("winGlow");
-        setGameMessage(`<b>JACKPOT!</b> You hit <b>${WIN_A} ${WIN_B}</b> and won <b>+${winnings}</b> (bet ${bet} × ${WIN_MULTIPLIER}).`);
-        balanceEl.textContent = String(balance);
-        syncBetBounds(balance);
-
-        setTimeout(() => machine.classList.remove("winGlow"), WIN_GLOW_MS);
+  function startCountdown(){
+    stopCountdown();
+    countdownTimer = setInterval(async () => {
+      if(!me) return;
+      // tick down locally
+      if(me.seconds_until_daily > 0){
+        me.seconds_until_daily -= 1;
+        renderMe();
       } else {
-        setGameMessage(`No win. Target is <b>${WIN_A} ${WIN_B}</b>.`);
+        // once it hits 0, refresh from server
+        try{
+          await loadMe();
+        }catch(e){}
       }
+    }, 1000);
+  }
 
-      // UI unlock
-      spinning = false;
-      spinBtn.disabled = false;
-      logoutBtn.disabled = false;
+  function renderMe(){
+    const isIn = !!(me && me.ok);
+    setLoggedInUI(isIn);
 
-      // If you're out of credits, disable spinning
-      if (balance <= 0) {
-        spinBtn.disabled = true;
-        setGameMessage("You are out of credits. Create a new account to play again.", true);
-      }
+    $("meUser").textContent = isIn ? me.username : "—";
+    $("meBal").textContent = isIn ? String(me.balance) : "—";
+    $("dailyAmt").textContent = isIn ? String(me.daily_amount ?? 100) : "—";
+    $("dailyIn").textContent = isIn ? fmtSeconds(me.seconds_until_daily ?? 0) : "—";
+
+    if(isIn){
+      const ready = (me.seconds_until_daily ?? 0) <= 0;
+      $("claimBtn").disabled = !ready;
+      $("claimHint").textContent = ready ? "Ready now." : "Not ready yet.";
+      $("bet").max = String(me.balance || 0);
+    } else {
+      $("claimHint").textContent = "";
     }
+  }
 
-    spinBtn.addEventListener("click", doSpin);
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !loginPane.classList.contains("hidden") === false) return;
-      // Enter spins while logged in (avoid interfering with login fields by relying on button click handlers above)
-      if (e.key === "Enter" && !spinning && !spinBtn.disabled) doSpin();
-    });
+  async function loadMe(){
+    try{
+      const data = await apiFetch("/api/me");
+      me = data;
+      renderMe();
+      startCountdown();
+      setMsg($("authMsg"), "", true);
+      return true;
+    }catch(e){
+      me = null;
+      renderMe();
+      stopCountdown();
+      return false;
+    }
+  }
 
-    // -----------------------------
-    // Restore session on load
-    // -----------------------------
-    (async function init() {
-      try {
-        // Ensure DB opens (creates store if needed)
-        const db = await openDB();
-        db.close();
+  // -----------------------------
+  // UI events
+  // -----------------------------
+  $("saveApi").addEventListener("click", async () => {
+    setApiBase($("apiBase").value);
+    setMsg($("authMsg"), "API Base URL saved.", true);
+    await loadMe();
+  });
 
-        const username = getSession();
-        if (!username) {
-          setLoggedOutUI();
-          showLogin();
-          return;
-        }
+  $("showLogin").addEventListener("click", () => {
+    $("loginPanel").style.display = "";
+    $("registerPanel").style.display = "none";
+  });
+  $("showRegister").addEventListener("click", () => {
+    $("loginPanel").style.display = "none";
+    $("registerPanel").style.display = "";
+  });
 
-        const user = await dbGetUser(username);
-        if (!user) {
-          clearSession();
-          setLoggedOutUI();
-          showLogin();
-          return;
-        }
+  $("registerBtn").addEventListener("click", async () => {
+    setMsg($("authMsg"), "", true);
+    try{
+      const username = $("regUser").value.trim();
+      const password = $("regPass").value;
+      await apiFetch("/api/register", {
+        method: "POST",
+        body: JSON.stringify({ username, password })
+      });
+      setMsg($("authMsg"), "Account created. Now log in.", true);
+      $("showLogin").click();
+      $("loginUser").value = username;
+      $("loginPass").value = "";
+    }catch(e){
+      setMsg($("authMsg"), e.message || "Register failed.", false);
+    }
+  });
 
-        setLoggedInUI(username, user.balance);
-      } catch (e) {
-        setLoggedOutUI();
-        setGameMessage("Database not available (IndexedDB blocked). Try another browser/profile.", true);
+  $("loginBtn").addEventListener("click", async () => {
+    setMsg($("authMsg"), "", true);
+    try{
+      const username = $("loginUser").value.trim();
+      const password = $("loginPass").value;
+      await apiFetch("/api/login", {
+        method: "POST",
+        body: JSON.stringify({ username, password })
+      });
+      setMsg($("authMsg"), "Logged in.", true);
+      await loadMe();
+    }catch(e){
+      setMsg($("authMsg"), e.message || "Login failed.", false);
+    }
+  });
+
+  $("logoutBtn").addEventListener("click", async () => {
+    setMsg($("authMsg"), "", true);
+    try{
+      await apiFetch("/api/logout", { method: "POST" });
+    }catch(e){}
+    me = null;
+    renderMe();
+    stopCountdown();
+    setMsg($("authMsg"), "Logged out.", true);
+  });
+
+  $("refreshMeBtn").addEventListener("click", async () => {
+    await loadMe();
+  });
+
+  $("claimBtn").addEventListener("click", async () => {
+    setMsg($("authMsg"), "", true);
+    try{
+      const data = await apiFetch("/api/claim-daily", { method: "POST" });
+      me = { ...me, balance: data.balance, seconds_until_daily: data.seconds_until_daily, daily_amount: data.daily_amount };
+      renderMe();
+      setMsg($("authMsg"), `Claimed +${data.daily_amount}.`, true);
+    }catch(e){
+      setMsg($("authMsg"), e.message || "Claim failed.", false);
+      await loadMe();
+    }
+  });
+
+  $("maxBtn").addEventListener("click", () => {
+    if(me && me.balance != null){
+      $("bet").value = String(Math.max(1, Number(me.balance)));
+    }
+  });
+
+  $("spinBtn").addEventListener("click", async () => {
+    setMsg($("spinMsg"), "", true);
+    try{
+      const bet = Number($("bet").value);
+      const data = await apiFetch("/api/spin", {
+        method: "POST",
+        body: JSON.stringify({ bet })
+      });
+
+      $("d1").textContent = data.a;
+      $("d2").textContent = data.b;
+
+      const pair = `${data.a}${data.b}`;
+      if(data.win){
+        $("lastResult").textContent = `${pair} WIN (+${data.winnings})`;
+        setMsg($("spinMsg"), `Winner! ${pair} matched one of the targets. Multiplier ${data.multiplier}×.`, true);
+      } else {
+        $("lastResult").textContent = `${pair} (no win)`;
+        setMsg($("spinMsg"), `No win. Targets: ${(data.targets||[]).map(t => t.join("")).join(", ")}.`, false);
       }
-    })();
-  </script>
+
+      // Update balance locally
+      if(me){
+        me.balance = data.balance;
+        renderMe();
+      }
+    }catch(e){
+      setMsg($("spinMsg"), e.message || "Spin failed.", false);
+      await loadMe();
+    }
+  });
+
+  // -----------------------------
+  // Init
+  // -----------------------------
+  (function init(){
+    $("apiBase").value = getApiBase();
+    renderMe();
+    // Attempt session restore if API base is set
+    if(getApiBase()){
+      loadMe();
+    }
+  })();
+</script>
 </body>
 </html>
